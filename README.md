@@ -55,7 +55,7 @@ A single dashboard for the moment you are about to get in:
 - One tap sets the spot as your current location, and Capitán remembers it next time.
 
 ### Fish guide
-- 79 fish species, each with a photo, scientific name, size, diet, habitat, and conservation status.
+- 82 fish species, each with a photo, scientific name, size, diet, habitat, and conservation status.
 - **Danger labels in plain language:** Harmless, Sharp / spiny, Stings, Venomous, Bites when provoked, Poisonous to eat.
 - A short "what to know" description and a fun fact per species.
 - Automatically filters to species typical for the waters around your current location (Caribbean, Indo-Pacific, Red Sea, Mediterranean, eastern Pacific, southern Australia, temperate waters, and more), with a toggle for the full guide and search by common or scientific name.

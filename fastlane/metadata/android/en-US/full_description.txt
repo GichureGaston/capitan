@@ -14,7 +14,7 @@ SPOTS
 Find beaches and swimming areas nearby using OpenStreetMap data, see distance, surface type, and patrolled status where available, and rate swimming conditions at each spot. Set a spot as your current location with one tap; Capitán remembers it.
 
 FISH AND CORAL GUIDES
-79 fish species and 58 corals and reef-life entries, each with a photo, scientific name, size, diet, habitat, and conservation status. Danger labels are in plain language: harmless, sharp or spiny, stings, venomous, bites when provoked, poisonous to eat. Entries filter automatically to species typical for your waters, with search and a full-guide toggle. All species data and photos are bundled for offline use.
+82 fish species and 58 corals and reef-life entries, each with a photo, scientific name, size, diet, habitat, and conservation status. Danger labels are in plain language: harmless, sharp or spiny, stings, venomous, bites when provoked, poisonous to eat. Entries filter automatically to species typical for your waters, with search and a full-guide toggle. All species data and photos are bundled for offline use.
 
 ANYWHERE YOU SWIM
 Search for a beach, town, or bay by name, or use your device location. Your chosen location is saved locally.

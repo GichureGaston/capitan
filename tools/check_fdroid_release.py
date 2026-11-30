@@ -111,11 +111,13 @@ def main() -> int:
     ):
         output, platform = ABIS.get(abi, ("<unknown ABI>", "<unknown platform>"))
         command = " ".join(str(line) for line in (build.get("build") or []))
+        build_commit = build["commit"]
+        commit_ok = build_commit in {commit, tag}
         checks.extend(
             [
                 (build["versionName"] == version_name, f"build {index} versionName", build["versionName"], version_name),
                 (build["versionCode"] == expected, f"build {index} versionCode", build["versionCode"], expected),
-                (build["commit"] == commit, f"build {index} commit", build["commit"], commit),
+                (commit_ok, f"build {index} commit", build_commit, commit),
                 (build["output"] == f"build/app/outputs/flutter-apk/{output}", f"build {index} output", build["output"], output),
                 (platform in command, f"build {index} target", platform, platform),
             ]
