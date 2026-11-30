@@ -1665,5 +1665,71 @@
     "imageSource": "https://commons.wikimedia.org/wiki/File:Scomber_scombrus_217326414.jpg",
     "imageCredit": "Mikael Nyman",
     "imageLicense": "CC BY 4.0"
+  },
+  {
+    "id": "orbicular-batfish",
+    "name": "Orbicular Batfish",
+    "scientificName": "Platax orbicularis",
+    "emoji": "🐠",
+    "regions": [
+      "indo-pacific",
+      "red-sea",
+      "tropical"
+    ],
+    "danger": "harmless",
+    "size": "Up to 50 cm",
+    "diet": "Algae, invertebrates and small fish",
+    "habitat": "Coral reefs, lagoons and mangroves",
+    "conservation": "Least concern",
+    "description": "A round, disc-shaped fish with tall fins that give juveniles a bat-like silhouette. Adults become more circular and silvery, often cruising in small groups over reefs and sandy lagoons. They are curious and may approach snorkellers closely.",
+    "funFact": "Juvenile orbicular batfish are reddish-brown and mimic floating mangrove leaves to avoid predators.",
+    "image": "assets/images/orbicular-batfish.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Pez_murci%C3%A9lago_orbicular_(Platax_orbicularis),_mar_Rojo,_Egipto,_2023-04-19,_DD_01.jpg",
+    "imageCredit": "Diego Delso",
+    "imageLicense": "CC BY-SA 4.0"
+  },
+  {
+    "id": "leucothea-comb-jelly",
+    "name": "Warty Comb Jelly",
+    "scientificName": "Leucothea multicornis",
+    "emoji": "🪼",
+    "regions": [
+      "global",
+      "tropical",
+      "temperate",
+      "mediterranean"
+    ],
+    "danger": "harmless",
+    "size": "Up to 30 cm",
+    "diet": "Small planktonic animals",
+    "habitat": "Open coastal waters and near reefs",
+    "conservation": "Not evaluated",
+    "description": "A large, translucent comb jelly with two lobed wings and a papilla-covered body that shimmers with rainbow colours as its cilia beat. Despite the jellyfish-like look, it has no stinging cells and is harmless to swimmers.",
+    "funFact": "Comb jellies move using eight rows of tiny beating cilia that refract light into rainbow flashes.",
+    "image": "assets/images/leucothea-comb-jelly.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Cten%C3%B3foro_(Leucothea_multicornis),_islas_Ad_Dimaniyat,_Om%C3%A1n,_2024-08-16,_DD_48.jpg",
+    "imageCredit": "Diego Delso",
+    "imageLicense": "CC BY-SA 4.0"
+  },
+  {
+    "id": "spotted-lagoon-jelly",
+    "name": "Spotted Lagoon Jelly",
+    "scientificName": "Mastigias papua",
+    "emoji": "🪼",
+    "regions": [
+      "indo-pacific",
+      "tropical"
+    ],
+    "danger": "sting",
+    "size": "Bell up to 12 cm",
+    "diet": "Zooplankton and nutrients from symbiotic algae",
+    "habitat": "Lagoons, mangroves and sheltered coastal waters",
+    "conservation": "Not evaluated",
+    "description": "A gently pulsing jellyfish with a bluish-green bell dotted by pale spots and eight frilly oral arms. It often swims upside-down in sunlit shallows to feed the symbiotic algae living in its tissues. Its sting is usually mild.",
+    "funFact": "Spotted lagoon jellies farm algae inside their bodies and follow the sun across lagoons to help them photosynthesise.",
+    "image": "assets/images/spotted-lagoon-jelly.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Spotted-jellyfish-af.jpg",
+    "imageCredit": "Adrian (User:Intandem) at en.wikipedia",
+    "imageLicense": "CC BY-SA 3.0"
   }
 ]
