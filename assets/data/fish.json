@@ -1731,5 +1731,26 @@
     "imageSource": "https://commons.wikimedia.org/wiki/File:Spotted-jellyfish-af.jpg",
     "imageCredit": "Adrian (User:Intandem) at en.wikipedia",
     "imageLicense": "CC BY-SA 3.0"
+  },
+  {
+    "id": "pinnate-batfish",
+    "name": "Pinnate Batfish",
+    "scientificName": "Platax pinnatus",
+    "emoji": "🐠",
+    "regions": [
+      "indo-pacific",
+      "tropical"
+    ],
+    "danger": "harmless",
+    "size": "Up to 45 cm",
+    "diet": "Algae, jellyfish and other gelatinous plankton",
+    "habitat": "Outer reef slopes and ledges; juveniles among mangroves and sheltered inner reefs",
+    "conservation": "Least concern",
+    "description": "Juveniles are jet black with glowing orange margins and enormously elongated dorsal and anal fins, making them look like a drifting leaf or a toxic flatworm. Adults turn silvery with a dark bar through the eye and yellow fins, usually seen alone under reef ledges or in loose schools over open sand. They graze algae and pick jellyfish from the plankton.",
+    "funFact": "Juvenile pinnate batfish mimic toxic flatworms, rippling their orange-edged fins like a worm crawling through the water.",
+    "image": "assets/images/pinnate-batfish.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Platax_pinnatus03.jpg",
+    "imageCredit": "Liné1",
+    "imageLicense": "CC BY 2.5"
   }
 ]
