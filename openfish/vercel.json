@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/v1/species/:id", "destination": "/api/v1/species?id=:id" },
+    { "source": "/v1/species", "destination": "/api/v1/species" },
+    { "source": "/v1/fish/:id", "destination": "/api/v1/fish?id=:id" },
+    { "source": "/v1/fish", "destination": "/api/v1/fish" },
+    { "source": "/v1/regions", "destination": "/api/v1/regions" },
+    { "source": "/v1", "destination": "/api" },
+    { "source": "/health", "destination": "/api/health" },
+    { "source": "/", "destination": "/api" }
+  ]
+}

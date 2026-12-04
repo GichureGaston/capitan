@@ -1,0 +1,20 @@
+{
+  "name": "openfish",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small, read-only JSON API for Capitán's fish catalog.",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-data.mjs",
+    "predev": "npm run sync",
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "pretest": "npm run sync",
+    "test": "node --test",
+    "vercel-build": "npm run sync"
+  },
+  "license": "Apache-2.0"
+}

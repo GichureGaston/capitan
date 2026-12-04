@@ -129,6 +129,12 @@ Photo licences are limited to public domain, CC0, CC BY, and CC BY-SA. Attributi
 
 ---
 
+## OpenFish API
+
+The fish catalog is also available as a small, read-only JSON API in [`openfish/`](openfish/). It exposes the same 83 species with search, region and danger filters, lookup by id or scientific name, and image credits. See [`openfish/README.md`](openfish/README.md) for endpoints and deployment notes.
+
+---
+
 ## License
 
 Capitán is free software, released under the [Apache License 2.0](LICENSE).
