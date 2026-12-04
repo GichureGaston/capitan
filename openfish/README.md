@@ -2,6 +2,8 @@
 
 A small, read-only JSON API for Capitán's fish catalog. It uses the same `assets/data/fish.json` file as the Flutter app, so the API and the app stay in sync.
 
+**Live:** <https://openfish.vercel.app>
+
 - **Runtime:** Node.js 22, no npm dependencies
 - **Hosting:** Vercel Functions + rewrites
 - **Data:** 83 fish species, with search, region/danger filters, and species lookup
@@ -33,11 +35,11 @@ A small, read-only JSON API for Capitán's fish catalog. It uses the same `asset
 ### Examples
 
 ```bash
-curl https://your-openfish.vercel.app/v1/species?q=batfish
-curl https://your-openfish.vercel.app/v1/species?region=indo-pacific&limit=10
-curl https://your-openfish.vercel.app/v1/species/pinnate-batfish
-curl https://your-openfish.vercel.app/v1/species/Platax%20pinnatus
-curl https://your-openfish.vercel.app/v1/regions
+curl 'https://openfish.vercel.app/v1/species?q=batfish'
+curl 'https://openfish.vercel.app/v1/species?region=indo-pacific&limit=10'
+curl https://openfish.vercel.app/v1/species/pinnate-batfish
+curl 'https://openfish.vercel.app/v1/species/Platax%20pinnatus'
+curl https://openfish.vercel.app/v1/regions
 ```
 
 Example response:
@@ -112,6 +114,16 @@ npx vercel --prod
 ```
 
 If you import the GitHub repository through the Vercel dashboard instead, set the **Root Directory** to `openfish` and keep the default Node.js build settings. The `vercel.json` rewrites expose the clean `/v1/...` routes.
+
+The current production project deploys from the CLI and is not yet connected for GitHub auto-deploy. If the CLI tries to connect GitHub and fails while deploying from inside this repo, deploy from a clean copy instead:
+
+```bash
+cd ..
+rm -rf /tmp/openfish-deploy
+cp -a openfish /tmp/openfish-deploy
+cd /tmp/openfish-deploy
+npx vercel deploy --prod
+```
 
 ### Image host
 
