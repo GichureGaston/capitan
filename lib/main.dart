@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'app_bloc.dart';
 import 'screens/home_shell.dart';
+import 'services/notification_service.dart';
 import 'services/open_meteo.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Initialize local notifications/timezone; failures shouldn't block the app.
+  TideNotificationService.instance.init();
   runApp(const CapitanApp());
 }
 

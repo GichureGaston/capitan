@@ -7,6 +7,7 @@ import '../app_bloc.dart';
 import '../models/marine_data.dart';
 import '../models/sea_location.dart';
 import '../models/weather_data.dart';
+import '../services/notification_service.dart';
 import '../services/tide_service.dart';
 import '../utils/geo.dart';
 import '../widgets/condition_tile.dart';
@@ -100,7 +101,44 @@ class _TidesBody extends StatefulWidget {
 }
 
 class _TidesBodyState extends State<_TidesBody> {
-  int _windowHours = 48;
+  late DateTime _selectedDay;
+  bool _showWeekOverview = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedDay = _dateOnly(widget.weather.current.time);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TidesBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Keep the selected day if it's still in range; otherwise reset to today.
+    final days = _availableDays();
+    final selected = _selectedDay;
+    final stillAvailable = days.any((d) => _isSameDay(d, selected));
+    if (!stillAvailable) {
+      _selectedDay = _dateOnly(widget.weather.current.time);
+    }
+  }
+
+  static DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  List<DateTime> _availableDays() {
+    final now = _dateOnly(widget.weather.current.time);
+    final days = <DateTime>[];
+    for (var i = 0; i < 7; i++) {
+      days.add(now.add(Duration(days: i)));
+    }
+    return days;
+  }
+
+  List<TideEvent> _tidesForDay(List<TideEvent> allTides, DateTime day) {
+    return allTides.where((t) => _isSameDay(t.time, day)).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,9 +153,50 @@ class _TidesBodyState extends State<_TidesBody> {
     final range = TideService.rangeAround(hourly, now, 24);
     final uvNow = widget.weather.uvNow;
 
+    final days = _availableDays();
+    final selectedDay = _selectedDay;
+    final dayTides = _tidesForDay(tides, selectedDay);
+    final isToday = _isSameDay(selectedDay, _dateOnly(now));
+
+    final DateTime chartFrom;
+    final int chartWindow;
+    if (_showWeekOverview) {
+      chartFrom = now;
+      chartWindow = 168;
+    } else if (isToday) {
+      chartFrom = now;
+      chartWindow = 24;
+    } else {
+      chartFrom = DateTime(
+        selectedDay.year,
+        selectedDay.month,
+        selectedDay.day,
+      );
+      chartWindow = 24;
+    }
+
     final tideRows = <Widget>[];
-    for (final tide in upcoming.take(6)) {
-      tideRows.add(_TideRow(tide: tide, isNext: tide == next));
+    for (final tide in dayTides) {
+      tideRows.add(
+        _TideRow(
+          tide: tide,
+          isNext: tide == next,
+          locationName: widget.location.name,
+        ),
+      );
+    }
+    if (tideRows.isEmpty) {
+      tideRows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Text(
+            'No tide turning points found for this day.',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
     }
 
     return ListView(
@@ -129,7 +208,40 @@ class _TidesBodyState extends State<_TidesBody> {
           trend: trend,
           locationLabel: widget.location.name,
         ),
-        const SectionHeader('Sea level (tides)', icon: Icons.waves),
+        const SectionHeader('Plan by day', icon: Icons.calendar_today),
+        _DaySelector(
+          days: days,
+          selected: selectedDay,
+          onSelected: (day) {
+            setState(() {
+              _selectedDay = day;
+              _showWeekOverview = false;
+            });
+          },
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _formatSelectedDayLabel(selectedDay, now),
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () =>
+                    setState(() => _showWeekOverview = !_showWeekOverview),
+                icon: Icon(
+                  _showWeekOverview ? Icons.view_day : Icons.date_range,
+                  size: 18,
+                ),
+                label: Text(_showWeekOverview ? 'Day view' : '7-day view'),
+              ),
+            ],
+          ),
+        ),
         Card(
           elevation: 0,
           margin: const EdgeInsets.symmetric(horizontal: 10),
@@ -137,17 +249,10 @@ class _TidesBodyState extends State<_TidesBody> {
             padding: const EdgeInsets.fromLTRB(0, 6, 10, 6),
             child: Column(
               children: [
-                TideChart(hourly: hourly, from: now, windowHours: _windowHours),
-                const SizedBox(height: 8),
-                SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(value: 24, label: Text('24 h')),
-                    ButtonSegment(value: 48, label: Text('48 h')),
-                    ButtonSegment(value: 168, label: Text('7 d')),
-                  ],
-                  selected: {_windowHours},
-                  onSelectionChanged: (selection) =>
-                      setState(() => _windowHours = selection.first),
+                TideChart(
+                  hourly: hourly,
+                  from: chartFrom,
+                  windowHours: chartWindow,
                 ),
                 const SizedBox(height: 6),
               ],
@@ -172,7 +277,21 @@ class _TidesBodyState extends State<_TidesBody> {
               ],
             ),
           ),
-        const SectionHeader('Upcoming tides', icon: Icons.update),
+        SectionHeader(
+          isToday
+              ? 'Today\'s tides'
+              : 'Tides for ${DateFormat('EEE, MMM d').format(selectedDay)}',
+          icon: Icons.update,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Text(
+            'Tap the bell to get a reminder 30 minutes before a tide.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
         ...tideRows,
         const SectionHeader('Waves & currents', icon: Icons.waves),
         _WaveCard(marine: widget.marine),
@@ -205,6 +324,117 @@ class _TidesBodyState extends State<_TidesBody> {
         ),
       ],
     );
+  }
+
+  static String _formatSelectedDayLabel(DateTime day, DateTime now) {
+    final dayFmt = DateFormat('EEEE, MMMM d');
+    if (_isSameDay(day, _dateOnly(now))) {
+      return 'Today · ${dayFmt.format(day)}';
+    }
+    final tomorrow = _dateOnly(now).add(const Duration(days: 1));
+    if (_isSameDay(day, tomorrow)) {
+      return 'Tomorrow · ${dayFmt.format(day)}';
+    }
+    return dayFmt.format(day);
+  }
+}
+
+class _DaySelector extends StatelessWidget {
+  const _DaySelector({
+    required this.days,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<DateTime> days;
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelected;
+
+  static final _weekdayFormat = DateFormat('EEE');
+  static final _dayFormat = DateFormat('d');
+  static final _monthFormat = DateFormat('MMM');
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 84,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        itemCount: days.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final day = days[index];
+          final isSelected =
+              day.year == selected.year &&
+              day.month == selected.month &&
+              day.day == selected.day;
+          final isToday = _isToday(day);
+
+          return InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => onSelected(day),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 62,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? scheme.primaryContainer
+                    : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isSelected ? scheme.primary : scheme.outlineVariant,
+                  width: isSelected ? 1.4 : 1,
+                ),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    isToday ? 'Today' : _weekdayFormat.format(day),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _dayFormat.format(day),
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: isSelected
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurface,
+                    ),
+                  ),
+                  Text(
+                    _monthFormat.format(day),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: isSelected
+                          ? scheme.onPrimaryContainer
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static bool _isToday(DateTime day) {
+    final now = DateTime.now();
+    return day.year == now.year && day.month == now.month && day.day == now.day;
   }
 }
 
@@ -344,23 +574,99 @@ class _NextTideBanner extends StatelessWidget {
   }
 }
 
-class _TideRow extends StatelessWidget {
-  const _TideRow({required this.tide, required this.isNext});
-
-  static final _timeFormat = DateFormat('HH:mm');
-  static final _dayTimeFormat = DateFormat('EEE HH:mm');
+class _TideRow extends StatefulWidget {
+  const _TideRow({
+    required this.tide,
+    required this.isNext,
+    required this.locationName,
+  });
 
   final TideEvent tide;
   final bool isNext;
+  final String locationName;
+
+  @override
+  State<_TideRow> createState() => _TideRowState();
+}
+
+class _TideRowState extends State<_TideRow> {
+  static final _timeFormat = DateFormat('HH:mm');
+  static final _dayTimeFormat = DateFormat('EEE, MMM d · HH:mm');
+
+  bool _scheduled = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadScheduled();
+  }
+
+  @override
+  void didUpdateWidget(covariant _TideRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.tide.time != widget.tide.time ||
+        oldWidget.tide.isHigh != widget.tide.isHigh) {
+      _loadScheduled();
+    }
+  }
+
+  Future<void> _loadScheduled() async {
+    final scheduled = await TideNotificationService.instance.isScheduled(
+      widget.tide,
+    );
+    if (!mounted) return;
+    setState(() => _scheduled = scheduled);
+  }
+
+  Future<void> _toggleReminder() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final service = TideNotificationService.instance;
+    try {
+      if (_scheduled) {
+        await service.cancelTideReminder(widget.tide);
+        if (!mounted) return;
+        setState(() => _scheduled = false);
+        _showSnack('Reminder removed.');
+      } else {
+        final result = await service.scheduleTideReminder(
+          widget.tide,
+          locationName: widget.locationName,
+        );
+        if (!mounted) return;
+        if (result.ok) {
+          setState(() => _scheduled = true);
+        }
+        _showSnack(result.message);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final tide = widget.tide;
     final color = tide.isHigh ? scheme.primary : scheme.tertiary;
+    final isPast = tide.time.isBefore(DateTime.now());
+
+    final timeLabel = _isToday(tide.time)
+        ? 'Today at ${_timeFormat.format(tide.time)}'
+        : _dayTimeFormat.format(tide.time);
 
     return Card(
       elevation: 0,
-      color: isNext ? scheme.primaryContainer.withValues(alpha: 0.4) : null,
+      color: widget.isNext
+          ? scheme.primaryContainer.withValues(alpha: 0.4)
+          : null,
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       child: ListTile(
         dense: true,
@@ -369,15 +675,41 @@ class _TideRow extends StatelessWidget {
           '${tide.label} · ${tide.heightMsl.toStringAsFixed(2)} m',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: isTextToday(tide.time)
-            ? Text('Today at ${_timeFormat.format(tide.time)}')
-            : Text(_dayTimeFormat.format(tide.time)),
-        trailing: isNext ? const Pill(label: 'Next', color: Colors.teal) : null,
+        subtitle: Text(timeLabel),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.isNext)
+              const Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Pill(label: 'Next', color: Colors.teal),
+              ),
+            IconButton(
+              tooltip: isPast
+                  ? 'This tide has passed'
+                  : (_scheduled
+                        ? 'Remove reminder'
+                        : 'Remind me 30 min before'),
+              onPressed: (isPast || _busy) ? null : _toggleReminder,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      _scheduled
+                          ? Icons.notifications_active
+                          : Icons.notification_add_outlined,
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  static bool isTextToday(DateTime time) {
+  static bool _isToday(DateTime time) {
     final now = DateTime.now();
     return time.year == now.year &&
         time.month == now.month &&
