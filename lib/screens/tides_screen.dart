@@ -10,7 +10,6 @@ import '../models/weather_data.dart';
 import '../services/tide_service.dart';
 import '../utils/geo.dart';
 import '../widgets/condition_tile.dart';
-import '../widgets/simple_line_chart.dart';
 import '../widgets/tide_chart.dart';
 import '../widgets/wind_compass.dart';
 
@@ -521,54 +520,137 @@ class _WindHourlyChart extends StatelessWidget {
         if (gust > maxVal) maxVal = gust;
       }
     }
+    if (windSpots.length < 2) return const SizedBox.shrink();
+
+    final yMax = ((maxVal / 5).ceil() * 5).toDouble().clamp(10, 200).toDouble();
 
     return Card(
       elevation: 0,
       margin: const EdgeInsets.symmetric(horizontal: 10),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 14,
               children: [
-                Icon(Icons.show_chart, size: 16, color: scheme.primary),
-                const SizedBox(width: 6),
-                Text(
-                  'Wind speed next 24 h (km/h)',
-                  style: textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
-                Icon(Icons.circle, size: 8, color: scheme.primary),
-                const SizedBox(width: 3),
-                Text('avg', style: textTheme.bodySmall),
-                const SizedBox(width: 8),
-                Icon(Icons.circle, size: 8, color: scheme.error),
-                const SizedBox(width: 3),
-                Text('gusts', style: textTheme.bodySmall),
+                _LegendDot(color: scheme.primary, label: 'Wind (km/h)'),
+                _LegendDot(color: scheme.tertiary, label: 'Gusts (km/h)'),
               ],
             ),
-            const SizedBox(height: 10),
-            SimpleLineChart(
-              series: [windSpots, gustSpots],
-              colors: [scheme.primary, scheme.error],
-              minX: 0,
-              maxX: 24,
-              minY: 0,
-              maxY: maxVal * 1.15,
-              yInterval: 10,
-              xInterval: 6,
-              xLabelBuilder: (x) {
-                final hourIndex = startIndex + x.toInt();
-                if (hourIndex < 0 || hourIndex >= hourly.length) return '';
-                return _timeFormat.format(hourly.time[hourIndex]);
-              },
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 170,
+              child: RepaintBoundary(
+                child: LineChart(
+                  duration: Duration.zero,
+                  LineChartData(
+                    minY: 0,
+                    maxY: yMax,
+                    minX: 0,
+                    maxX: 24,
+                    gridData: FlGridData(
+                      show: true,
+                      drawVerticalLine: false,
+                      horizontalInterval: 10,
+                      getDrawingHorizontalLine: (v) => FlLine(
+                        color: scheme.outlineVariant.withValues(alpha: 0.5),
+                        strokeWidth: 0.8,
+                      ),
+                    ),
+                    borderData: FlBorderData(show: false),
+                    titlesData: FlTitlesData(
+                      topTitles: const AxisTitles(),
+                      rightTitles: const AxisTitles(),
+                      leftTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 28,
+                          interval: 10,
+                          getTitlesWidget: (value, meta) => SideTitleWidget(
+                            meta: meta,
+                            child: Text(
+                              value.round().toString(),
+                              style: textTheme.bodySmall,
+                            ),
+                          ),
+                        ),
+                      ),
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          reservedSize: 24,
+                          interval: 6,
+                          getTitlesWidget: (value, meta) {
+                            if (value % 6 != 0) return const SizedBox.shrink();
+                            final i = startIndex + value.toInt();
+                            if (i < 0 || i >= hourly.length) {
+                              return const SizedBox.shrink();
+                            }
+                            return SideTitleWidget(
+                              meta: meta,
+                              child: Text(
+                                _timeFormat.format(hourly.time[i]),
+                                style: textTheme.bodySmall,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: windSpots,
+                        isCurved: true,
+                        curveSmoothness: 0.3,
+                        preventCurveOverShooting: true,
+                        barWidth: 2.2,
+                        color: scheme.primary,
+                        dotData: const FlDotData(show: false),
+                      ),
+                      LineChartBarData(
+                        spots: gustSpots,
+                        isCurved: true,
+                        curveSmoothness: 0.3,
+                        preventCurveOverShooting: true,
+                        barWidth: 2.0,
+                        dashArray: const [6, 4],
+                        color: scheme.tertiary,
+                        dotData: const FlDotData(show: false),
+                      ),
+                    ],
+                    lineTouchData: const LineTouchData(),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
     );
   }
 }
