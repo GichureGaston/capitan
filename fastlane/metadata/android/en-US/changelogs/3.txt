@@ -1,0 +1,3 @@
+- Plan tides day by day with a seven-day overview
+- Get a reminder 30 minutes before any high or low tide
+- Redesigned wind chart with labelled axes and gust series
