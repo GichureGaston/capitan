@@ -1,0 +1,3 @@
+- Explore swimming and diving spots on an OpenStreetMap map with filters
+- Scroll the tide chart to review earlier and later tide times
+- Clearer activity cards and smoother screen transitions
