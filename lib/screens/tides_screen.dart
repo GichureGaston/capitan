@@ -160,19 +160,31 @@ class _TidesBodyState extends State<_TidesBody> {
 
     final DateTime chartFrom;
     final int chartWindow;
+    final DateTime chartFocus;
     if (_showWeekOverview) {
-      chartFrom = now;
-      chartWindow = 168;
+      // Show a bit of yesterday for context, plus the next 7 days.
+      chartFrom = now.subtract(const Duration(hours: 24));
+      chartWindow = 24 + 168;
+      chartFocus = now;
     } else if (isToday) {
-      chartFrom = now;
-      chartWindow = 24;
+      // Include previous tides from earlier in the day/yesterday.
+      chartFrom = _dateOnly(now).subtract(const Duration(hours: 12));
+      chartWindow = 48;
+      chartFocus = now;
     } else {
+      // Show the day with context from the previous day.
       chartFrom = DateTime(
         selectedDay.year,
         selectedDay.month,
         selectedDay.day,
+      ).subtract(const Duration(hours: 12));
+      chartWindow = 48;
+      chartFocus = DateTime(
+        selectedDay.year,
+        selectedDay.month,
+        selectedDay.day,
+        6,
       );
-      chartWindow = 24;
     }
 
     final tideRows = <Widget>[];
@@ -253,6 +265,7 @@ class _TidesBodyState extends State<_TidesBody> {
                   hourly: hourly,
                   from: chartFrom,
                   windowHours: chartWindow,
+                  focusAt: chartFocus,
                 ),
                 const SizedBox(height: 6),
               ],
