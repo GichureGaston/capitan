@@ -10,116 +10,197 @@ class ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = rating.level.color;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final activity = rating.activity;
-    final isLight = Theme.of(context).brightness == Brightness.light;
+    final isLight = theme.brightness == Brightness.light;
+    final statusColor = rating.level.color;
 
-    Color accent;
-    if (isLight) {
-      accent = Color.lerp(color, Colors.black, 0.18)!;
-    } else {
-      accent = color;
-    }
+    final accent = isLight
+        ? Color.lerp(statusColor, Colors.black, 0.12)!
+        : Color.lerp(statusColor, Colors.white, 0.10)!;
 
-    Color cardColor;
-    if (isLight) {
-      cardColor = Color.alphaBlend(
-        accent.withValues(alpha: 0.07),
-        scheme.surfaceContainerLowest,
-      );
-    } else {
-      cardColor = scheme.surfaceContainerLow;
-    }
+    final cardColor = isLight
+        ? Color.alphaBlend(
+            accent.withValues(alpha: 0.06),
+            scheme.surfaceContainerLowest,
+          )
+        : scheme.surfaceContainerLow;
 
-    Color pillText;
-    if (ThemeData.estimateBrightnessForColor(color) == Brightness.dark) {
-      pillText = Colors.white;
-    } else {
-      pillText = Colors.black87;
-    }
+    final borderColor = isLight
+        ? accent.withValues(alpha: 0.22)
+        : scheme.outlineVariant.withValues(alpha: 0.45);
 
-    Color borderColor;
-    if (isLight) {
-      borderColor = accent.withValues(alpha: 0.38);
-    } else {
-      borderColor = scheme.outlineVariant.withValues(alpha: 0.5);
-    }
+    final pillForeground =
+        ThemeData.estimateBrightnessForColor(statusColor) == Brightness.dark
+        ? Colors.white
+        : const Color(0xFF1A1A1A);
 
-    final reasons = <Widget>[];
-    for (final reason in rating.reasons.take(4)) {
-      reasons.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Icon(Icons.circle, size: 4, color: accent),
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  reason,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    final visibleReasons = rating.reasons
+        .where((reason) => reason.trim().isNotEmpty)
+        .take(compact ? 1 : 3)
+        .toList(growable: false);
 
-    return Card(
-      elevation: 0,
-      color: cardColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: borderColor),
-      ),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
       margin: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(activity.icon, size: 20, color: accent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    activity.label,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(999),
+                    color: accent.withValues(alpha: isLight ? 0.12 : 0.18),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Text(
-                    rating.level.label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: pillText,
+                  child: Icon(activity.icon, size: 20, color: accent),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          activity.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: scheme.onSurface,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        _StatusPill(
+                          label: rating.level.label,
+                          color: statusColor,
+                          foreground: pillForeground,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
-            if (!compact) ...[const SizedBox(height: 8), ...reasons],
+            if (!compact && visibleReasons.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                height: 1,
+                color: borderColor.withValues(alpha: isLight ? 0.7 : 0.5),
+              ),
+              const SizedBox(height: 10),
+              for (var i = 0; i < visibleReasons.length; i++) ...[
+                _ReasonLine(
+                  text: visibleReasons[i],
+                  accent: accent,
+                  textStyle: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.35,
+                    fontSize: 12,
+                  ),
+                ),
+                if (i != visibleReasons.length - 1) const SizedBox(height: 8),
+              ],
+            ] else if (compact && visibleReasons.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                visibleReasons.first,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  height: 1.3,
+                ),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({
+    required this.label,
+    required this.color,
+    required this.foreground,
+  });
+
+  final String label;
+  final Color color;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Rating: $label',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: foreground,
+            letterSpacing: 0.1,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReasonLine extends StatelessWidget {
+  const _ReasonLine({
+    required this.text,
+    required this.accent,
+    required this.textStyle,
+  });
+
+  final String text;
+  final Color accent;
+  final TextStyle? textStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 5,
+          height: 5,
+          margin: const EdgeInsets.only(top: 5),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.9),
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: textStyle),
+        ),
+      ],
     );
   }
 }

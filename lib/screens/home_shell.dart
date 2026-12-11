@@ -16,25 +16,47 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell>
+    with SingleTickerProviderStateMixin {
   int _tab = 0;
+  late final AnimationController _fadeController;
+  late final Animation<double> _fade;
 
   static const _titles = [
     'Capitán',
     'Tides & sea',
-    'Swim spots',
+    'Swim & dive spots',
     'Fish guide',
     'Coral guide',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _fadeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+      value: 1,
+    );
+    _fade = CurvedAnimation(parent: _fadeController, curve: Curves.easeOutCubic);
+  }
+
+  @override
+  void dispose() {
+    _fadeController.dispose();
+    super.dispose();
+  }
 
   void _openLocationSheet() {
     showLocationSheet(context);
   }
 
   void _selectTab(int index) {
+    if (index == _tab) return;
     setState(() {
       _tab = index;
     });
+    _fadeController.forward(from: 0);
   }
 
   @override
@@ -72,7 +94,10 @@ class _HomeShellState extends State<HomeShell> {
         backgroundColor: scheme.primaryContainer,
         foregroundColor: scheme.onPrimaryContainer,
       ),
-      body: IndexedStack(index: _tab, children: screens),
+      body: FadeTransition(
+        opacity: _fade,
+        child: IndexedStack(index: _tab, children: screens),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: _selectTab,

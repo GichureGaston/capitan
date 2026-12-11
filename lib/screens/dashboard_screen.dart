@@ -10,6 +10,7 @@ import '../models/uv_advice.dart';
 import '../models/weather_data.dart';
 import '../services/tide_service.dart';
 import '../widgets/activity_card.dart';
+import '../widgets/appear.dart';
 import '../widgets/condition_tile.dart';
 import '../widgets/uv_card.dart';
 import '../widgets/wind_compass.dart';
@@ -69,24 +70,53 @@ class DashboardScreen extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          _HeroHeader(
-            location: location,
-            lastUpdated: lastUpdated,
-            weather: weather,
-            best: best,
+          Appear(
+            duration: const Duration(milliseconds: 420),
+            child: _HeroHeader(
+              location: location,
+              lastUpdated: lastUpdated,
+              weather: weather,
+              best: best,
+            ),
           ),
-          if (error != null) _RefreshFailedBanner(message: error),
-          if (marineNotice != null) _MarineNoticeCard(text: marineNotice),
-          const SectionHeader('Conditions right now'),
-          _WindCard(weather: weather),
-          _ConditionGrid(
-            weather: weather,
-            marine: marine,
-            tideTrend: tideTrend,
+          if (error != null)
+            Appear(
+              delay: const Duration(milliseconds: 40),
+              child: _RefreshFailedBanner(message: error),
+            ),
+          if (marineNotice != null)
+            Appear(
+              delay: const Duration(milliseconds: 60),
+              child: _MarineNoticeCard(text: marineNotice),
+            ),
+          Appear(
+            delay: const Duration(milliseconds: 80),
+            child: const SectionHeader('Conditions right now'),
           ),
-          const SectionHeader('Sun protection', icon: Icons.wb_sunny),
-          UvCard(advice: UvAdvice.current(uvNow), peakLabel: peakLabel),
-          const SectionHeader('Activity ratings'),
+          Appear(
+            delay: const Duration(milliseconds: 100),
+            child: _WindCard(weather: weather),
+          ),
+          Appear(
+            delay: const Duration(milliseconds: 140),
+            child: _ConditionGrid(
+              weather: weather,
+              marine: marine,
+              tideTrend: tideTrend,
+            ),
+          ),
+          Appear(
+            delay: const Duration(milliseconds: 180),
+            child: const SectionHeader('Sun protection', icon: Icons.wb_sunny),
+          ),
+          Appear(
+            delay: const Duration(milliseconds: 200),
+            child: UvCard(advice: UvAdvice.current(uvNow), peakLabel: peakLabel),
+          ),
+          Appear(
+            delay: const Duration(milliseconds: 220),
+            child: const SectionHeader('Activity ratings'),
+          ),
           if (ratings.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
@@ -97,26 +127,59 @@ class DashboardScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 5),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final columns = constraints.maxWidth > 600 ? 4 : 2;
-                  final cardWidth = constraints.maxWidth / columns - 10;
+                  final columns = constraints.maxWidth > 700 ? 4 : 2;
+                  final rows = <Widget>[];
 
-                  final cards = <Widget>[];
-                  for (final rating in ratings) {
-                    cards.add(
-                      SizedBox(
-                        width: cardWidth,
-                        child: ActivityCard(rating: rating),
+                  for (var i = 0; i < ratings.length; i += columns) {
+                    final rowChildren = <Widget>[];
+                    for (var j = 0; j < columns; j++) {
+                      final index = i + j;
+                      if (index < ratings.length) {
+                        rowChildren.add(
+                          Expanded(
+                            child: Appear(
+                              delay: Duration(
+                                milliseconds: 260 + (index * 40),
+                              ),
+                              yOffset: 8,
+                              child: ActivityCard(rating: ratings[index]),
+                            ),
+                          ),
+                        );
+                      } else {
+                        rowChildren.add(const Expanded(child: SizedBox()));
+                      }
+                    }
+                    rows.add(
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: rowChildren,
+                        ),
                       ),
                     );
                   }
-                  return Wrap(children: cards);
+
+                  return Column(children: rows);
                 },
               ),
             ),
-          const SectionHeader('Sun times'),
-          _SunTimesCard(weather: weather),
-          const SectionHeader('Next 7 days'),
-          _DailyStrip(weather: weather),
+          Appear(
+            delay: const Duration(milliseconds: 360),
+            child: const SectionHeader('Sun times'),
+          ),
+          Appear(
+            delay: const Duration(milliseconds: 380),
+            child: _SunTimesCard(weather: weather),
+          ),
+          Appear(
+            delay: const Duration(milliseconds: 400),
+            child: const SectionHeader('Next 7 days'),
+          ),
+          Appear(
+            delay: const Duration(milliseconds: 420),
+            child: _DailyStrip(weather: weather),
+          ),
           const SizedBox(height: 12),
           const _AttributionFooter(),
         ],
@@ -232,21 +295,33 @@ class _HeroHeader extends StatelessWidget {
                 ),
               ],
             ),
-            if (bestRating != null) ...[
-              const SizedBox(height: 14),
-              _HeroChip(
-                icon: bestRating.activity.icon,
-                message:
-                    'Best right now: ${bestRating.activity.label} — '
-                    '${bestRating.level.label.toLowerCase()}',
-              ),
-            ] else if (!current.isDay) ...[
-              const SizedBox(height: 14),
-              const _HeroChip(
-                icon: Icons.bedtime,
-                message: 'It\'s night — rest up for tomorrow\'s swim',
-              ),
-            ],
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              child: bestRating != null
+                  ? Padding(
+                      key: ValueKey('best-${bestRating.activity.name}'),
+                      padding: const EdgeInsets.only(top: 14),
+                      child: _HeroChip(
+                        icon: bestRating.activity.icon,
+                        message:
+                            'Best right now: ${bestRating.activity.label} — '
+                            '${bestRating.level.label.toLowerCase()}',
+                      ),
+                    )
+                  : (!current.isDay
+                        ? const Padding(
+                            key: ValueKey('night'),
+                            padding: EdgeInsets.only(top: 14),
+                            child: _HeroChip(
+                              icon: Icons.bedtime,
+                              message:
+                                  'It\'s night — rest up for tomorrow\'s swim',
+                            ),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('none'))),
+            ),
           ],
         ),
       ),
