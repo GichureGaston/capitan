@@ -20,17 +20,26 @@ class OverpassService {
     double latitude,
     double longitude, {
     int radiusKm = 25,
-    int limit = 15,
+    int limit = 30,
   }) async {
     final radiusM = (radiusKm * 1000).round();
     final query =
         '[out:json][timeout:30];('
+        // Swimming spots
         'node["natural"="beach"](around:$radiusM,$latitude,$longitude);'
         'way["natural"="beach"](around:$radiusM,$latitude,$longitude);'
         'relation["natural"="beach"](around:$radiusM,$latitude,$longitude);'
         'node["leisure"="swimming_area"](around:$radiusM,$latitude,$longitude);'
         'way["leisure"="swimming_area"](around:$radiusM,$latitude,$longitude);'
-        ');out tags center 60;';
+        // Diving spots
+        'node["sport"="scuba_diving"](around:$radiusM,$latitude,$longitude);'
+        'way["sport"="scuba_diving"](around:$radiusM,$latitude,$longitude);'
+        'relation["sport"="scuba_diving"](around:$radiusM,$latitude,$longitude);'
+        'node["scuba_diving"](around:$radiusM,$latitude,$longitude);'
+        'way["scuba_diving"](around:$radiusM,$latitude,$longitude);'
+        'node["natural"="reef"](around:$radiusM,$latitude,$longitude);'
+        'way["natural"="reef"](around:$radiusM,$latitude,$longitude);'
+        ');out tags center 80;';
 
     final uri = Uri.parse(endpoint).replace(queryParameters: {'data': query});
     http.Response response;
@@ -56,28 +65,40 @@ class OverpassService {
     final elements = (decoded['elements'] as List?) ?? const [];
 
     final spots = <SwimSpot>[];
-    final seen = <String>{};
+    final seenIds = <String>{};
+    final seenNames = <String>{};
     for (final element in elements) {
       final map = element as Map<String, dynamic>;
-      final tags = map['tags'] as Map<String, dynamic>?;
-      final name = tags?['name'] as String?;
-      if (name == null || name.trim().isEmpty) continue;
+      final tags = (map['tags'] as Map<String, dynamic>?) ?? const {};
+      final type = map['type'] as String? ?? 'node';
+      final id = map['id'];
+      final osmId = '$type/$id';
+      if (!seenIds.add(osmId)) continue;
 
       double spotLat;
       double spotLon;
       if (map.containsKey('center')) {
-        spotLat = (map['center']['lat'] as num).toDouble();
-        spotLon = (map['center']['lon'] as num).toDouble();
-      } else if (map.containsKey('lat')) {
+        final center = map['center'] as Map<String, dynamic>;
+        spotLat = (center['lat'] as num).toDouble();
+        spotLon = (center['lon'] as num).toDouble();
+      } else if (map.containsKey('lat') && map.containsKey('lon')) {
         spotLat = (map['lat'] as num).toDouble();
         spotLon = (map['lon'] as num).toDouble();
       } else {
         continue;
       }
 
-      final key =
-          '$name|${spotLat.toStringAsFixed(3)}|${spotLon.toStringAsFixed(3)}';
-      if (!seen.add(key)) continue;
+      final name = (tags['name'] as String?)?.trim().toLowerCase() ?? '';
+      final sport = tags['sport'] as String?;
+      final isDive = sport == 'scuba_diving' ||
+          sport == 'diving' ||
+          tags.containsKey('scuba_diving') ||
+          tags['leisure'] == 'dive_centre' ||
+          tags['amenity'] == 'dive_centre';
+      final kindKey = isDive ? 'dive' : 'swim';
+      final nameKey =
+          '$kindKey|$name|${spotLat.toStringAsFixed(3)}|${spotLon.toStringAsFixed(3)}';
+      if (name.isNotEmpty && !seenNames.add(nameKey)) continue;
 
       spots.add(
         SwimSpot.fromOverpass(
